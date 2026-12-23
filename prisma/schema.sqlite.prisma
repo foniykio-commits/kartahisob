@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum CardType {
+  HUMO
+  UZCARD
+  VISA
+  CASH
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+/// Stores only a label, card type, and last 4 digits.
+/// Full card numbers, CVV, and PIN are never persisted.
+/// `balance` is the running UZS balance after logged transactions.
+model Card {
+  id             String        @id @default(cuid())
+  label          String
+  type           CardType
+  last4          String
+  initialBalance Int
+  balance        Int      @default(0)
+  createdAt      DateTime      @default(now())
+  transactions   Transaction[]
+}
+
+model Transaction {
+  id           String          @id @default(cuid())
+  cardId       String
+  card         Card            @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  type         TransactionType
+  amount       Int
+  counterparty String
+  category     String
+  reason       String
+  occurredAt   DateTime
+  createdAt    DateTime        @default(now())
+
+  @@index([cardId])
+  @@index([occurredAt])
+  @@index([type])
+  @@index([category])
+  @@index([counterparty])
+}
+
+model MonthlyBudget {
+  id        String   @id @default(cuid())
+  year      Int
+  month     Int
+  amount    Int
+  createdAt DateTime @default(now())
+
+  @@unique([year, month])
+}
